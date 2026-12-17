@@ -23,6 +23,7 @@ from util.add_fiber_to_nwb import (
     deal_with_nans,
 )
 from util.add_info_to_nwb import add_info_to_nwb
+from util.qc import build_fiber_connections_qc, write_qc
 
 
 class FiberSettings(BaseSettings, cli_parse_args=True):
@@ -35,6 +36,13 @@ class FiberSettings(BaseSettings, cli_parse_args=True):
     )
     output_directory: Path = Field(
         default=Path("/results/"), description="Output directory"
+    )
+    skip_roi_mapping: bool = Field(
+        default=False,
+        description=(
+            "Write every ROI, keyed by ROI index, without mapping ROIs to fibers. "
+            "No quality_control.json is written. For private runs only."
+        ),
     )
 
 def run() -> None:
@@ -96,15 +104,22 @@ def run() -> None:
 
     logging.info("Standard file format detected")
 
-    procedures_path = fiber_fp / "procedures.json"
-    if not procedures_path.exists():
-        raise FileNotFoundError(
-            "Procedures JSON missing. Cannot check ROIs against implanted fibers"
+    if settings.skip_roi_mapping:
+        logging.warning(
+            "Skipping ROI to fiber mapping. Every ROI is written, keyed by ROI index"
         )
-    with procedures_path.open("r") as f:
-        procedures_data = json.load(f)
+        roi_to_fiber = None
+    else:
+        procedures_path = fiber_fp / "procedures.json"
+        if not procedures_path.exists():
+            raise FileNotFoundError(
+                "Procedures JSON missing. Cannot check ROIs against implanted fibers"
+            )
+        with procedures_path.open("r") as f:
+            procedures_data = json.load(f)
 
-    roi_to_fiber = get_roi_to_fiber_mapping(session_data, procedures_data)
+        roi_to_fiber = get_roi_to_fiber_mapping(session_data, procedures_data)
+
     fiber_channel_data = get_fiber_data_by_channel(fiber_directory, roi_to_fiber)
     if not fiber_channel_data:
         raise ValueError("No fiber data left after mapping ROIs to fibers")
@@ -119,6 +134,19 @@ def run() -> None:
         io.write(nwbfile)
 
         logging.info("Successfully wrote NWB file.")
+
+    if roi_to_fiber is not None:
+        # Only the connections whose fiber made it into the NWB, so QC matches the data
+        written_fibers = {
+            int(key[key.index("_") + 1 :]) for key in fiber_channel_data_cleaned_for_nans
+        }
+        written_connections = {
+            roi: fiber for roi, fiber in roi_to_fiber.items() if fiber in written_fibers
+        }
+        quality_control = build_fiber_connections_qc(
+            written_connections, evaluator=process_name
+        )
+        write_qc(quality_control, settings.output_directory)
 
     logging.info("Pipeline stage completed", extra={"event_type": "stage_complete"})
 

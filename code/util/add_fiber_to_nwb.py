@@ -1,7 +1,7 @@
 import logging
 import re
 from pathlib import Path
-from typing import Union
+from typing import Optional, Union
 
 import numpy as np
 import pandas as pd
@@ -283,7 +283,7 @@ def get_largest_recording_segment(fiber_directories: list[Path]) -> Path:
 
 
 def get_fiber_data_by_channel(
-    session_fiber_directory: Path, roi_to_fiber: dict[int, int]
+    session_fiber_directory: Path, roi_to_fiber: Optional[dict[int, int]]
 ) -> dict[str, np.ndarray]:
     """
     Load fiber photometry data for each channel from a session directory.
@@ -292,14 +292,15 @@ def get_fiber_data_by_channel(
     ----------
     session_fiber_directory : Path
         Path to the directory containing fiber photometry data files for the session.
-    roi_to_fiber : dict[int, int]
+    roi_to_fiber : Optional[dict[int, int]]
         Mapping of ROI index to fiber index. ROIs not in the mapping are skipped.
+        If None, every ROI column is kept and keyed by its ROI index.
 
     Returns
     -------
     dict[str, np.ndarray]
-        A dictionary mapping channel name and fiber index to their corresponding
-        timeseries data.
+        A dictionary mapping channel name and fiber index (ROI index if
+        roi_to_fiber is None) to their corresponding timeseries data.
     """
     fiber_timeseries = {}
 
@@ -319,7 +320,9 @@ def get_fiber_data_by_channel(
             logging.info(f"Using legacy Fiber_<n> columns as ROIs in {channel}.csv")
 
         for column, roi in roi_columns.items():
-            if roi in roi_to_fiber:
+            if roi_to_fiber is None:
+                index = roi
+            elif roi in roi_to_fiber:
                 index = roi_to_fiber[roi]
             else:
                 logging.warning(
