@@ -1,0 +1,15 @@
+{
+	"version": 1,
+	"named_parameters": true,
+	"parameters": [
+		{
+			"id": "BqJiMOHkqk1k9oi7",
+			"name": "skip_roi_mapping",
+			"param_name": "skip_roi_mapping",
+			"description": "Write every ROI, keyed by ROI index, without mapping ROIs to fibers. No quality_control.json is written. For private runs only",
+			"type": "text",
+			"value_type": "integer",
+			"default_value": "0"
+		}
+	]
+}
