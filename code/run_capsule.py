@@ -17,6 +17,7 @@ from pydantic_settings import BaseSettings
 from aind_nwb_utils.utils import create_base_nwb_file
 from util.add_fiber_to_nwb import (
     get_fiber_data_by_channel,
+    get_largest_recording_segment,
     get_roi_to_fiber_mapping,
     add_fiber_data_to_nwb,
     deal_with_nans,
@@ -83,7 +84,16 @@ def run() -> None:
     fiber_directories = [i for i in fiber_fp.glob("fib/*") if i.is_dir()]
     if not fiber_directories:
         raise FileNotFoundError("No fiber data found. Check asset")
-    
+
+    if len(fiber_directories) > 1:
+        fiber_directory = get_largest_recording_segment(fiber_directories)
+        logging.info(
+            f"Multiple fiber directories found {fiber_directories}. "
+            f"Using largest recording segment: {fiber_directory}"
+        )
+    else:
+        fiber_directory = fiber_directories[0]
+
     logging.info("Standard file format detected")
 
     procedures_path = fiber_fp / "procedures.json"
@@ -95,7 +105,7 @@ def run() -> None:
         procedures_data = json.load(f)
 
     roi_to_fiber = get_roi_to_fiber_mapping(session_data, procedures_data)
-    fiber_channel_data = get_fiber_data_by_channel(fiber_directories[0], roi_to_fiber)
+    fiber_channel_data = get_fiber_data_by_channel(fiber_directory, roi_to_fiber)
     if not fiber_channel_data:
         raise ValueError("No fiber data left after mapping ROIs to fibers")
     fiber_channel_data_cleaned_for_nans = deal_with_nans(fiber_channel_data)

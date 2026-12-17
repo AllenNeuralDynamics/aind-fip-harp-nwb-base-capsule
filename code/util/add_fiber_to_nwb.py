@@ -248,6 +248,40 @@ def get_roi_columns(columns: pd.Index, pattern: re.Pattern) -> dict[str, int]:
     return roi_columns
 
 
+def count_csv_rows(csv_path: Path) -> int:
+    """
+    Number of data rows in a CSV, excluding the header. 0 if the file does not exist
+    """
+    if not csv_path.exists():
+        return 0
+    with csv_path.open("rb") as f:
+        return max(sum(1 for _ in f) - 1, 0)
+
+
+def get_largest_recording_segment(fiber_directories: list[Path]) -> Path:
+    """
+    Pick the fiber directory whose channel CSVs have the most rows in total.
+
+    Parameters
+    ----------
+    fiber_directories : list[Path]
+        Candidate fiber directories, each expected to hold one CSV per channel.
+
+    Returns
+    -------
+    Path
+        The directory with the most channel CSV rows. Ties go to the earliest in the list.
+    """
+    row_counts = {
+        directory: sum(
+            count_csv_rows(directory / f"{channel}.csv") for channel in CHANNEL_MAPPING
+        )
+        for directory in fiber_directories
+    }
+    logging.info(f"Channel CSV row counts per fiber directory: {row_counts}")
+    return max(fiber_directories, key=row_counts.get)
+
+
 def get_fiber_data_by_channel(
     session_fiber_directory: Path, roi_to_fiber: dict[int, int]
 ) -> dict[str, np.ndarray]:
