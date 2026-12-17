@@ -81,13 +81,15 @@ def build_fiber_connections_qc(
                         timestamp=timestamp,
                     )
                 ],
-                # Matches default_grouping, so the portal groups the connection metrics together
-                tags=[METRIC_NAME],
+                # Same type / group tag keys as the other FIP QC, so these metrics
+                # join the merged quality_control.json as their own type. The group
+                # says "connection" so it can't clash with other per-fiber groups
+                tags={"type": METRIC_NAME, "group": f"{fiber_name} connection"},
             )
         )
 
     logging.info(f"Built {len(metrics)} fiber connections QC metrics")
-    return QualityControl(metrics=metrics, default_grouping=[METRIC_NAME])
+    return QualityControl(metrics=metrics, default_grouping=["type", "group"])
 
 
 def write_qc(quality_control: QualityControl, output_directory: Path) -> None:
