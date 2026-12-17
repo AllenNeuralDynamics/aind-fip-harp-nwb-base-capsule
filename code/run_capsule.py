@@ -17,6 +17,7 @@ from pydantic_settings import BaseSettings
 from aind_nwb_utils.utils import create_base_nwb_file
 from util.add_fiber_to_nwb import (
     get_fiber_data_by_channel,
+    get_largest_recording_segment,
     get_roi_to_fiber_mapping,
     add_fiber_data_to_nwb,
     deal_with_nans,
@@ -35,21 +36,6 @@ class FiberSettings(BaseSettings, cli_parse_args=True):
     output_directory: Path = Field(
         default=Path("/results/"), description="Output directory"
     )
-
-
-def get_directory_size(directory: Path) -> int:
-    """
-    Total size in bytes of all files under a directory, recursively
-    """
-    return sum(f.stat().st_size for f in directory.rglob("*") if f.is_file())
-
-
-def get_largest_directory(directories: list[Path]) -> Path:
-    """
-    Returns the directory with the largest total size
-    """
-    return max(directories, key=get_directory_size)
-
 
 def run() -> None:
     """
@@ -99,12 +85,14 @@ def run() -> None:
     if not fiber_directories:
         raise FileNotFoundError("No fiber data found. Check asset")
 
-    fiber_directory = get_largest_directory(fiber_directories)
     if len(fiber_directories) > 1:
+        fiber_directory = get_largest_recording_segment(fiber_directories)
         logging.info(
             f"Multiple fiber directories found {fiber_directories}. "
-            f"Using largest: {fiber_directory}"
+            f"Using largest recording segment: {fiber_directory}"
         )
+    else:
+        fiber_directory = fiber_directories[0]
 
     logging.info("Standard file format detected")
 
