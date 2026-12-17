@@ -10,8 +10,16 @@
 		"pip": {
 			"packages": [
 				{
+					"name": "aind-data-schema",
+					"version": "2.9.2"
+				},
+				{
 					"name": "aind-nwb-utils",
-					"version": "0.2.8"
+					"version": "0.3.0"
+				},
+				{
+					"name": "aind-qcportal-schema",
+					"version": "0.6.4"
 				},
 				{
 					"name": "hdmf-zarr",
