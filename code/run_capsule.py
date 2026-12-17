@@ -147,7 +147,7 @@ def run() -> None:
             roi: fiber for roi, fiber in roi_to_fiber.items() if fiber in written_fibers
         }
         quality_control = build_fiber_connections_qc(
-            written_connections, evaluator=process_name
+            written_connections, evaluator="Automated"
         )
         write_qc(quality_control, settings.output_directory)
 
