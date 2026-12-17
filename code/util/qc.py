@@ -81,7 +81,8 @@ def build_fiber_connections_qc(
                         timestamp=timestamp,
                     )
                 ],
-                tags=[METRIC_NAME, fiber_name, patch_cord_name],
+                # Matches default_grouping, so the portal groups the connection metrics together
+                tags=[METRIC_NAME],
             )
         )
 
