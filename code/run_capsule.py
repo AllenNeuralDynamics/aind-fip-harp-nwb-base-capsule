@@ -37,11 +37,14 @@ class FiberSettings(BaseSettings, cli_parse_args=True):
     output_directory: Path = Field(
         default=Path("/results/"), description="Output directory"
     )
-    skip_roi_mapping: bool = Field(
-        default=False,
+    # int, not bool, because the Code Ocean app panel has no bool parameter type
+    skip_roi_mapping: int = Field(
+        default=0,
+        ge=0,
+        le=1,
         description=(
-            "Write every ROI, keyed by ROI index, without mapping ROIs to fibers. "
-            "No quality_control.json is written. For private runs only."
+            "1 to write every ROI, keyed by ROI index, without mapping ROIs to fibers. "
+            "No quality_control.json is written. For private runs only. 0 (default) to map."
         ),
     )
 
@@ -104,7 +107,7 @@ def run() -> None:
 
     logging.info("Standard file format detected")
 
-    if settings.skip_roi_mapping:
+    if bool(settings.skip_roi_mapping):
         logging.warning(
             "Skipping ROI to fiber mapping. Every ROI is written, keyed by ROI index"
         )

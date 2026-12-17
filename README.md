@@ -38,4 +38,4 @@ To fix a misconnection, edit the connections in `acquisition.json` and rerun:
 After the rerun, record what was done in the QC portal on the new asset. When removing a connection, note the patch cord and its original fiber.
 
 ### Skipping ROI to fiber mapping
-Set `--skip_roi_mapping true` to write every ROI column without mapping, keyed by ROI index (`G_<n>` is ROI `n`, not fiber `n`). `procedures.json` is not required and no `quality_control.json` is written. Use this only for private runs, such as diagnosing a suspected misconnection: the output is not mapped to fibers.
+Set `--skip_roi_mapping 1` (default `0`) to write every ROI column without mapping, keyed by ROI index (`G_<n>` is ROI `n`, not fiber `n`). `procedures.json` is not required and no `quality_control.json` is written. Use this only for private runs, such as diagnosing a suspected misconnection: the output is not mapped to fibers.
